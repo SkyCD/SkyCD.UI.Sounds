@@ -10,40 +10,50 @@ permissions:
   contents: read
   packages: read
 
-env:
-  NuGetPackageSourceCredentials_skycd: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }};ValidAuthenticationTypes=Basic
-
 jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
-      - run: dotnet restore SkyCD.UI.Sounds.slnx
+      - run: dotnet restore SkyCD.UI.Sounds.slnx --locked-mode
       - run: dotnet format SkyCD.UI.Sounds.slnx --verify-no-changes --no-restore --verbosity minimal
       - run: dotnet build SkyCD.UI.Sounds.slnx -c Release --no-restore
       - run: dotnet pack src/SkyCD.UI.Sounds -c Release --no-build -o artifacts
       - name: Verify release tag
         if: github.ref_type == 'tag'
         run: test "$GITHUB_REF_NAME" = "v$(dotnet msbuild src/SkyCD.UI.Sounds -getProperty:PackageVersion)"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: github.ref_type == 'tag'
         with:
           name: package
           path: artifacts/*.nupkg
           if-no-files-found: error
 
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore SkyCD.UI.Sounds.slnx --locked-mode
+      - run: dotnet test SkyCD.UI.Sounds.slnx -c Release --no-restore
+
   publish:
     if: github.ref_type == 'tag'
-    needs: package
+    needs: [package, test]
     runs-on: ubuntu-latest
     permissions:
       packages: write
     steps:
-      - uses: actions/setup-dotnet@v6
-      - uses: actions/download-artifact@v8
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: package
           path: artifacts
