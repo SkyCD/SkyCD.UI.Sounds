@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/SkyCD.UI.Sounds/SkyCD.UI.Sounds.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SkyCD.UI.Sounds.Tests/SkyCD.UI.Sounds.Tests.csproj" />
+  </Folder>
 </Solution>

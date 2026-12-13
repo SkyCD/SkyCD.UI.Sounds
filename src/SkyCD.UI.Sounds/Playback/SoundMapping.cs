@@ -1,4 +1,4 @@
-namespace SkyCD.UI.Sounds;
+namespace SkyCD.UI.Sounds.Playback;
 
 internal readonly record struct SoundMapping(string LinuxEvent, string MacSound, string WindowsAlias, SystemSoundKind Fallback)
 {
