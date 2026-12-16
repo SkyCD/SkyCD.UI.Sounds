@@ -54,9 +54,21 @@ jobs:
       - run: dotnet restore SkyCD.UI.Sounds.slnx --locked-mode
       - run: dotnet test SkyCD.UI.Sounds.slnx -c Release --no-restore
 
+  required-checks:
+    name: Required checks
+    if: always()
+    needs: [package, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to pass
+        env:
+          PACKAGE_RESULT: ${{ needs.package.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: test "$PACKAGE_RESULT" = success && test "$TEST_RESULT" = success
+
   publish:
     if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish_existing)
-    needs: [package, test]
+    needs: [package, test, required-checks]
     runs-on: ubuntu-latest
     permissions:
       id-token: write
