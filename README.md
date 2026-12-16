@@ -103,4 +103,4 @@ The workflow has no license, SBOM, or dependency-audit gate; the MIT terms are d
 - PRs target `main`, start with `Fixes #<issue-number>: <issue title>`, and list the commands from `## Testing & Quality` that you ran.
 - Run `dotnet format SkyCD.UI.Sounds.slnx --verify-no-changes` before committing, and keep both `packages.lock.json` files up to date, because CI restores with `--locked-mode`.
 - New NuGet dependencies must pass the SkyCD license gate (permissive licenses only; GPL/LGPL/AGPL, SSPL-1.0, and CC-BY-NC are rejected): https://github.com/SkyCD/SkyCD/blob/main/docs/legal/dependency-policy.md
-- This project is licensed under the MIT license in `LICENSE`. `src/` is original work, and the package bundles no third-party code, artwork or native library.
+- `src/` is original work, and the package bundles no third-party code, artwork or native library.
