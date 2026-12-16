@@ -14,16 +14,11 @@ The part that is tedious to get right is written down here: every event carries 
 
 ## Installation
 
-### From the SkyCD NuGet feed
+### From NuGet.org
 
-The package is published to GitHub Packages, not to nuget.org. GitHub Packages requires a token with the `read:packages` scope even for public packages, so add the source with `--user` and a personal access token, or with the `GITHUB_TOKEN` of a GitHub Actions run. In a project that also restores from nuget.org, keep the `skycd` source in `<packageSourceMapping>` so only `SkyCD.*` ids resolve from it.
-
-```powershell
-dotnet nuget add source https://nuget.pkg.github.com/SkyCD/index.json --name skycd
+```sh
 dotnet add package SkyCD.UI.Sounds --version 0.1.0
 ```
-
-The package id `SkyCD.UI.Sounds` is the project and assembly name, the packaged license is MIT, and `0.1.0` is the newest tag (`v0.1.0`), whose push triggers the `publish` job that sends the `.nupkg` to that feed.
 
 ### From source
 
@@ -94,7 +89,7 @@ dotnet restore SkyCD.UI.Sounds.slnx --locked-mode
 dotnet test SkyCD.UI.Sounds.slnx -c Release --no-restore
 ```
 
-The `package` job runs on `ubuntu-latest`, the `test` job on the `ubuntu-latest`, `windows-latest`, and `macos-latest` matrix, and `publish` runs on `ubuntu-latest` only for `v*` tags. The `package` and `test` jobs install the .NET SDK version the workflow pins, and the repository has no `global.json`. `Directory.Build.props` sets `RestorePackagesWithLockFile` and both projects commit a `packages.lock.json`, which is what the `--locked-mode` restore above relies on. `Nullable` and `ImplicitUsings` are enabled in both projects, and no `TreatWarningsAsErrors` is set anywhere. Tests use xUnit v3 `3.2.2` (exact-version bracket) with `Microsoft.NET.Test.Sdk` 18.11.0: one `[Fact]` plus two `[Theory]` members over all 49 enum values, so 99 executed cases on each operating system.
+The `package` job runs on `ubuntu-latest`, the `test` job on the `ubuntu-latest`, `windows-latest`, and `macos-15` (ARM64) matrix, and `publish` uses NuGet.org Trusted Publishing. The `package` and `test` jobs install the .NET SDK version the workflow pins, and the repository has no `global.json`. `Directory.Build.props` sets `RestorePackagesWithLockFile` and both projects commit a `packages.lock.json`, which is what the `--locked-mode` restore above relies on. `Nullable` and `ImplicitUsings` are enabled in both projects, and no `TreatWarningsAsErrors` is set anywhere. Tests use xUnit v3 `3.2.2` (exact-version bracket) with `Microsoft.NET.Test.Sdk` 18.11.0: one `[Fact]` plus two `[Theory]` members over all 49 enum values, so 99 executed cases on each operating system.
 
 What the tests assert without audio hardware: every defined kind maps to a non-empty Windows alias, macOS name, and Linux event, every fallback chain terminates instead of cycling, `Play` accepts every defined kind on the runner's own platform, and an undefined value throws. What they cannot assert: that anyone hears anything. A call that finds no alias, no sound file, and no player still succeeds, and CI runners have no audio session, so the Play cases pass by staying silent. Real verification needs a desktop session with sound on, on each platform.
 
