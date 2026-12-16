@@ -6,10 +6,11 @@
     <Nullable>enable</Nullable>
     <Authors>MekDrop</Authors>
     <Description>Native desktop sound cues for Windows, macOS, and Linux.</Description>
+    <PackageTags>ui;sounds;audio;sound-cues;desktop</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/SkyCD/SkyCD.UI.Sounds</RepositoryUrl>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <None Update="package-icon.png" Pack="true" PackagePath="/" />
