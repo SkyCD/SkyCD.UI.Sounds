@@ -10,10 +10,7 @@ SkyCD.UI.Sounds lets a desktop program play the computer's own notification soun
 
 ## Why this library?
 
-- **No dependencies.** `src/SkyCD.UI.Sounds/SkyCD.UI.Sounds.csproj` declares no package and no project reference, and its committed lock file records an empty dependency list. Nothing in the graph points at a host application, a plugin SDK, or a UI framework, so an Avalonia app, a console program, or a service calls `Play` directly from a command, a view model, or an event handler.
-- **Platform chosen at run time.** `SystemSound.Play` branches on `OperatingSystem.IsWindows()`, `IsMacOS()`, and `IsLinux()`, and the Windows `winmm.dll`/`user32.dll` imports sit behind that check. One assembly covers all three systems, with no per-OS package or runtime identifier for the caller to pick.
-- **One method to call.** `SystemSound.Play` takes a `SystemSoundKind`, and the per-platform name table `Playback.SoundMapping` stays `internal` and visible to nothing but the test project, so a caller never chooses a sound file.
-- **Best effort by construction.** Every playback attempt is fire-and-forget and its result is discarded. A missing sound file, absent helper binary, or failed process produces silence rather than an exception or a retry loop.
+The part that is tedious to get right is written down here: every event carries a Windows system alias, an Apple sound name, a freedesktop event id, and an event to fall back to when a desktop theme has nothing for it. `SystemSound.Play` picks the platform itself, so one package covers all three systems and the caller chooses no runtime identifier, and the call returns without waiting for playback and without reporting failure, which keeps a chime at the end of a long task from blocking or faulting the code that asks for it. Nothing outside the base class library is installed, so there is no audio package or native asset to carry.
 
 ## Installation
 
@@ -30,7 +27,7 @@ The package id `SkyCD.UI.Sounds` is the project and assembly name, the packaged 
 
 ### From source
 
-There are no submodules, native build tools, or workloads to install; the library needs only the current .NET SDK.
+There are no submodules, native build tools, or workloads to install, and the library needs only the current .NET SDK. `src/SkyCD.UI.Sounds/SkyCD.UI.Sounds.csproj` declares no package and no project reference, and the committed `packages.lock.json` records an empty dependency list, so nothing in the graph points at a host application, a plugin SDK, or a UI framework.
 
 ```sh
 git clone https://github.com/SkyCD/SkyCD.UI.Sounds
@@ -48,7 +45,7 @@ dotnet add package SkyCD.UI.Sounds --version 0.1.0
 
 ## Usage
 
-Ask for a sound by event, never by file name or platform.
+Ask for a sound by event, never by file name or platform. `Play` is a plain static method with no UI framework behind it, so a window, a command handler, and a service all call it the same way.
 
 ```csharp
 using SkyCD.UI.Sounds;
@@ -73,15 +70,15 @@ public static void NotifyAfterImport(bool succeeded, bool canceled)
 
 The 49 kinds cover generic alerts (`Complete`, `Error`, `Warning`, `Information`, `Question`, `Bell`, `Attention`, `Alarm`, `Reminder`), messages and calls (`Message`, `InstantMessage`, `NewMail`, `SentMail`, `IncomingCall`, `OutgoingCall`, `BusyCall`), transfers and devices (`DownloadComplete`, `UploadComplete`, `DeviceAdded`, `DeviceRemoved`, `DeviceError`), network and power (`NetworkConnected`, `NetworkDisconnected`, `NetworkError`, `PowerConnected`, `PowerDisconnected`, `BatteryLow`, `BatteryCritical`, `BatteryFull`), sessions (`Login`, `Logout`, `ServiceLogin`, `ServiceLogout`, `Suspend`, `Resume`, `SuspendError`, `LidOpen`, `LidClose`), updates (`UpdateAvailable`, `UrgentUpdate`), and interface events (`Screenshot`, `CameraShutter`, `FileTrashed`, `TrashEmptied`, `VolumeChanged`, `WindowOpened`, `WindowClosed`, `ButtonPressed`, `ButtonReleased`).
 
-Each kind maps to one name per platform in `src/SkyCD.UI.Sounds/Playback/SoundMapping.cs`. The Linux events follow the [freedesktop.org Sound Naming specification](https://specifications.freedesktop.org/sound-naming/latest/), which lists most of those names as standard sounds, so a theme that implements the spec plays without any file this package carries:
+Each kind maps to one name per platform in `src/SkyCD.UI.Sounds/Playback/SoundMapping.cs`, an `internal` type that the assembly exposes to its own test project and to nothing else, so a caller cannot select a platform name directly. The Linux events follow the [freedesktop.org Sound Naming specification](https://specifications.freedesktop.org/sound-naming/latest/), which lists most of those names as standard sounds, so a theme that implements the spec plays without any file this package carries:
 
 | Platform | Mechanism |
 | --- | --- |
-| Windows | `PlaySoundW` with a system sound alias and the `AsyncAliasWithoutDefault = 0x00010003` flags, which request an alias, return without waiting, and suppress the default sound. If that call reports failure, `MessageBeep` runs with the alert type of the resolved fallback kind: Error `0x10`, Question `0x20`, Warning `0x30`, Information `0x40`, otherwise `0`. |
+| Windows | `PlaySoundW`, imported from `winmm.dll`, with a system sound alias and the `AsyncAliasWithoutDefault = 0x00010003` flags, which request an alias, return without waiting, and suppress the default sound. If that call reports failure, `MessageBeep` from `user32.dll` runs with the alert type of the resolved fallback kind: Error `0x10`, Question `0x20`, Warning `0x30`, Information `0x40`, otherwise `0`. |
 | macOS | `/usr/bin/afplay /System/Library/Sounds/<name>.aiff`, using Apple's built-in sound names such as `Glass`, `Basso`, `Funk`, `Pop`, `Ping`. |
 | Linux | `/usr/bin/canberra-gtk-play --id=<event>` for the active desktop theme, then `/usr/share/sounds/freedesktop/stereo/<event>.oga` through `/usr/bin/paplay` or `/usr/bin/pw-play`, then the same two steps for the fallback event. |
 
-Only `SystemSound.Play(SystemSoundKind kind)` is public. It returns `void` and has nothing to await, dispose, or cancel: macOS and Linux work continues on a background task after the call returns, and the Linux fallback chain is walked until an event plays or a terminal kind is reached. `Play` throws `ArgumentOutOfRangeException` for an undefined enum value, which is the only case the caller sees. Otherwise failures are swallowed: absent binaries, a `Win32Exception`, `InvalidOperationException` or `IOException` while starting a process, and a non-zero exit code all end in silence. Five kinds are terminal and fall back to themselves (`Error`, `Warning`, `Information`, `Question`, `Bell`); the rest point at one of them, for example `Complete` to `Information` and `BatteryCritical` to `Error`. Several kinds intentionally share a sound, and `BatteryLow` and `BatteryCritical` share the Linux event `battery-low` while differing in the Windows and macOS names. The class holds no state between calls, so the caller needs no locking; the standard output and error streams of the helper processes are read and discarded.
+Only `SystemSound.Play(SystemSoundKind kind)` is public. It chooses the operating system at run time through `OperatingSystem.IsWindows()`, `IsMacOS()` and `IsLinux()`, so the two Windows imports are never reached elsewhere. It returns `void` and has nothing to await, dispose, or cancel: macOS and Linux work continues on a background task after the call returns, and the Linux fallback chain is walked until an event plays or a terminal kind is reached. `Play` throws `ArgumentOutOfRangeException` for an undefined enum value, which is the only case the caller sees. Otherwise failures are swallowed: absent binaries, a `Win32Exception`, `InvalidOperationException` or `IOException` while starting a process, and a non-zero exit code all end in silence. Five kinds are terminal and fall back to themselves (`Error`, `Warning`, `Information`, `Question`, `Bell`); the rest point at one of them, for example `Complete` to `Information` and `BatteryCritical` to `Error`. Several kinds intentionally share a sound, and `BatteryLow` and `BatteryCritical` share the Linux event `battery-low` while differing in the Windows and macOS names. The class holds no state between calls, so the caller needs no locking; the standard output and error streams of the helper processes are read and discarded.
 
 ## Testing & Quality
 
