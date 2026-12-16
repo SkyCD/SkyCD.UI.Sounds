@@ -12,9 +12,8 @@ SkyCD.UI.Sounds lets a desktop program play the computer's own notification soun
 
 - **No dependencies.** `src/SkyCD.UI.Sounds/SkyCD.UI.Sounds.csproj` declares no package and no project reference, and its committed lock file records an empty dependency list. Nothing in the graph points at a host application, a plugin SDK, or a UI framework, so an Avalonia app, a console program, or a service calls `Play` directly from a command, a view model, or an event handler.
 - **Platform chosen at run time.** `SystemSound.Play` branches on `OperatingSystem.IsWindows()`, `IsMacOS()`, and `IsLinux()`, and the Windows `winmm.dll`/`user32.dll` imports sit behind that check. One assembly covers all three systems, with no per-OS package or runtime identifier for the caller to pick.
-- **Small public surface.** Two public types: the static `SystemSound` class with a single `Play` method, and the `SystemSoundKind` enum with 49 values. The per-platform name table `Playback.SoundMapping` stays `internal` and is visible to nothing but the test project.
+- **One method to call.** `SystemSound.Play` takes a `SystemSoundKind`, and the per-platform name table `Playback.SoundMapping` stays `internal` and visible to nothing but the test project, so a caller never chooses a sound file.
 - **Best effort by construction.** Every playback attempt is fire-and-forget and its result is discarded. A missing sound file, absent helper binary, or failed process produces silence rather than an exception or a retry loop.
-- **Nullable-aware and reproducible.** Both projects compile with nullability analysis, and the resolved dependency list is committed, so a fresh clone restores exactly what CI restored.
 
 ## Installation
 
@@ -74,7 +73,7 @@ public static void NotifyAfterImport(bool succeeded, bool canceled)
 
 The 49 kinds cover generic alerts (`Complete`, `Error`, `Warning`, `Information`, `Question`, `Bell`, `Attention`, `Alarm`, `Reminder`), messages and calls (`Message`, `InstantMessage`, `NewMail`, `SentMail`, `IncomingCall`, `OutgoingCall`, `BusyCall`), transfers and devices (`DownloadComplete`, `UploadComplete`, `DeviceAdded`, `DeviceRemoved`, `DeviceError`), network and power (`NetworkConnected`, `NetworkDisconnected`, `NetworkError`, `PowerConnected`, `PowerDisconnected`, `BatteryLow`, `BatteryCritical`, `BatteryFull`), sessions (`Login`, `Logout`, `ServiceLogin`, `ServiceLogout`, `Suspend`, `Resume`, `SuspendError`, `LidOpen`, `LidClose`), updates (`UpdateAvailable`, `UrgentUpdate`), and interface events (`Screenshot`, `CameraShutter`, `FileTrashed`, `TrashEmptied`, `VolumeChanged`, `WindowOpened`, `WindowClosed`, `ButtonPressed`, `ButtonReleased`).
 
-Each kind maps to one name per platform in `src/SkyCD.UI.Sounds/Playback/SoundMapping.cs`:
+Each kind maps to one name per platform in `src/SkyCD.UI.Sounds/Playback/SoundMapping.cs`. The Linux events follow the [freedesktop.org Sound Naming specification](https://specifications.freedesktop.org/sound-naming/latest/), which lists most of those names as standard sounds, so a theme that implements the spec plays without any file this package carries:
 
 | Platform | Mechanism |
 | --- | --- |
@@ -112,4 +111,4 @@ The workflow has no license, SBOM, or dependency-audit gate; the MIT terms are d
 - PRs target `main`, start with `Fixes #<issue-number>: <issue title>`, and list the commands from `## Testing & Quality` that you ran.
 - Run `dotnet format SkyCD.UI.Sounds.slnx --verify-no-changes` before committing, and keep both `packages.lock.json` files up to date, because CI restores with `--locked-mode`.
 - New NuGet dependencies must pass the SkyCD license gate (permissive licenses only; GPL/LGPL/AGPL, SSPL-1.0, and CC-BY-NC are rejected): https://github.com/SkyCD/SkyCD/blob/main/docs/legal/dependency-policy.md
-- This project is licensed under the MIT license in `LICENSE`. There are no third-party notices, bundled artwork, or native code in the repository.
+- This project is licensed under the MIT license in `LICENSE`. `src/` is original work, and the package bundles no third-party code, artwork or native library.
