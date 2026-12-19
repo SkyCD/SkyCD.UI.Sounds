@@ -93,11 +93,11 @@ jobs:
         run: |
           test "$CHANGES_RESULT" = success
           if [ "$DOCS_ONLY" = true ]; then
-            test "PACKAGE_RESULT" = skipped
-            test "TEST_RESULT" = skipped
+            test "$PACKAGE_RESULT" = skipped
+            test "$TEST_RESULT" = skipped
           else
-            test "PACKAGE_RESULT" = success
-            test "TEST_RESULT" = success
+            test "$PACKAGE_RESULT" = success
+            test "$TEST_RESULT" = success
           fi
 
   publish:
