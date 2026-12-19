@@ -106,7 +106,7 @@ The `package` job runs on `ubuntu-latest`, the `test` job on the `ubuntu-latest`
 
 What the tests assert without audio hardware: every defined kind maps to a non-empty Windows alias, macOS name, and Linux event, every fallback chain terminates instead of cycling, `Play` accepts every defined kind on the runner's own platform, and an undefined value throws. What they cannot assert: that anyone hears anything. A call that finds no alias, no sound file, and no player still succeeds, and CI runners have no audio session, so the Play cases pass by staying silent. Real verification needs a desktop session with sound on, on each platform.
 
-The workflow has no license, SBOM, or dependency-audit gate; the MIT terms are declared by `PackageLicenseExpression` and the packaged `LICENSE`, and the only extra gates are the tag-equality check and the `if-no-files-found: error` on the uploaded artifact.
+The workflow has no SBOM or dependency-audit gate; the MIT terms are declared by `PackageLicenseExpression` and the packaged `LICENSE`, and the only extra gates are the tag-equality check and the `if-no-files-found: error` on the uploaded artifact.
 
 ## Contributing
 
@@ -115,5 +115,4 @@ The workflow has no license, SBOM, or dependency-audit gate; the MIT terms are d
 - Commit messages begin with the issue number, for example `[2] Name platform sound mapping arguments`.
 - PRs target `main`, start with `Fixes #<issue-number>: <issue title>`, and list the commands from `## Testing & Quality` that you ran.
 - Run `dotnet format SkyCD.UI.Sounds.slnx --verify-no-changes` before committing, and keep both `packages.lock.json` files up to date, because CI restores with `--locked-mode`.
-- New NuGet dependencies must pass the SkyCD license gate (permissive licenses only; GPL/LGPL/AGPL, SSPL-1.0, and CC-BY-NC are rejected): https://github.com/SkyCD/SkyCD/blob/main/docs/legal/dependency-policy.md
 - `src/` is original work, and the package bundles no third-party code, artwork or native library.
