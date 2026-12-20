@@ -17,7 +17,7 @@ The part that is tedious to get right is written down here: every event carries 
 ### From NuGet.org
 
 ```sh
-dotnet add package SkyCD.UI.Sounds --version 0.1.2
+dotnet add package SkyCD.UI.Sounds --version 0.2.0
 ```
 
 ### From source
@@ -35,7 +35,7 @@ Then add artifacts as a local feed and install from it:
 
 ```powershell
 dotnet nuget add source "$PWD/artifacts" --name skycd-sounds-local
-dotnet add package SkyCD.UI.Sounds --version 0.1.2
+dotnet add package SkyCD.UI.Sounds --version 0.2.0
 ```
 
 ## Usage
