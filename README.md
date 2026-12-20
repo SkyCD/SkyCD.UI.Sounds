@@ -10,7 +10,7 @@ SkyCD.UI.Sounds lets a desktop program play the computer's own notification soun
 
 ## Why this library?
 
-The part that is tedious to get right is written down here: every event carries a Windows system alias, an Apple sound name, a freedesktop event id, and an event to fall back to when a desktop theme has nothing for it. `SystemSound.Play` picks the platform itself, so one package covers all three systems and the caller chooses no runtime identifier, and the call returns without waiting for playback and without reporting failure, which keeps a chime at the end of a long task from blocking or faulting the code that asks for it. Nothing outside the base class library is installed, so there is no audio package or native asset to carry.
+The part that is tedious to get right is written down here: every event carries a Windows system alias, an Apple sound name, a freedesktop event id, and an event to fall back to when a desktop theme has nothing for it. SystemSound.Play picks the platform itself, so one package covers all three systems and the caller chooses no runtime identifier, and the call returns without waiting for playback and without reporting failure, which keeps a chime at the end of a long task from blocking or faulting the code that asks for it. Nothing outside the base class library is installed, so there is no audio package or native asset to carry.
 
 ## Installation
 
@@ -22,7 +22,7 @@ dotnet add package SkyCD.UI.Sounds --version 0.1.2
 
 ### From source
 
-There are no submodules, native build tools, or workloads to install, and the library needs only the current .NET SDK. `src/SkyCD.UI.Sounds/SkyCD.UI.Sounds.csproj` declares no package and no project reference, and the committed `packages.lock.json` records an empty dependency list, so nothing in the graph points at a host application, a plugin SDK, or a UI framework.
+There are no submodules, native build tools, or workloads to install, and the library needs only the current .NET SDK. src/SkyCD.UI.Sounds/SkyCD.UI.Sounds.csproj declares no package and no project reference, and the committed packages.lock.json records an empty dependency list, so nothing in the graph points at a host application, a plugin SDK, or a UI framework.
 
 ```sh
 git clone https://github.com/SkyCD/SkyCD.UI.Sounds
@@ -31,7 +31,7 @@ dotnet restore SkyCD.UI.Sounds.slnx --locked-mode
 dotnet pack src/SkyCD.UI.Sounds -c Release -o artifacts
 ```
 
-Then add `artifacts` as a local feed and install from it:
+Then add artifacts as a local feed and install from it:
 
 ```powershell
 dotnet nuget add source "$PWD/artifacts" --name skycd-sounds-local
@@ -40,7 +40,7 @@ dotnet add package SkyCD.UI.Sounds --version 0.1.2
 
 ## Usage
 
-Ask for a sound by event, never by file name or platform. `Play` is a plain static method with no UI framework behind it, so a window, a command handler and a service all call it the same way.
+Ask for a sound by event, never by file name or platform. Play is a plain static method with no UI framework behind it, so a window, a command handler and a service all call it the same way.
 
 ```csharp
 using SkyCD.UI.Sounds;
@@ -65,32 +65,32 @@ public static void NotifyAfterImport(bool succeeded, bool canceled)
 
 The 49 kinds are grouped as follows:
 
-- Alerts: `Complete`, `Error`, `Warning`, `Information`, `Question`, `Bell`, `Attention`, `Alarm`, `Reminder`.
-- Messages and calls: `Message`, `InstantMessage`, `NewMail`, `SentMail`, `IncomingCall`, `OutgoingCall`, `BusyCall`.
-- Transfers and devices: `DownloadComplete`, `UploadComplete`, `DeviceAdded`, `DeviceRemoved`, `DeviceError`.
-- Network and power: `NetworkConnected`, `NetworkDisconnected`, `NetworkError`, `PowerConnected`, `PowerDisconnected`, `BatteryLow`, `BatteryCritical`, `BatteryFull`.
-- Sessions: `Login`, `Logout`, `ServiceLogin`, `ServiceLogout`, `Suspend`, `Resume`, `SuspendError`, `LidOpen`, `LidClose`.
-- Updates: `UpdateAvailable`, `UrgentUpdate`.
-- Interface events: `Screenshot`, `CameraShutter`, `FileTrashed`, `TrashEmptied`, `VolumeChanged`, `WindowOpened`, `WindowClosed`, `ButtonPressed`, `ButtonReleased`.
+- Alerts: Complete, Error, Warning, Information, Question, Bell, Attention, Alarm, Reminder.
+- Messages and calls: Message, InstantMessage, NewMail, SentMail, IncomingCall, OutgoingCall, BusyCall.
+- Transfers and devices: DownloadComplete, UploadComplete, DeviceAdded, DeviceRemoved, DeviceError.
+- Network and power: NetworkConnected, NetworkDisconnected, NetworkError, PowerConnected, PowerDisconnected, BatteryLow, BatteryCritical, BatteryFull.
+- Sessions: Login, Logout, ServiceLogin, ServiceLogout, Suspend, Resume, SuspendError, LidOpen, LidClose.
+- Updates: UpdateAvailable, UrgentUpdate.
+- Interface events: Screenshot, CameraShutter, FileTrashed, TrashEmptied, VolumeChanged, WindowOpened, WindowClosed, ButtonPressed, ButtonReleased.
 
 Each kind maps to one sound name per platform. The Linux events follow the [freedesktop.org Sound Naming specification](https://specifications.freedesktop.org/sound-naming/latest/), so a theme that implements the spec plays without any file this package carries.
 
 | Platform | Mechanism |
 | --- | --- |
-| Windows | `PlaySoundW` from `winmm.dll` with a system sound alias, falling back to `MessageBeep` from `user32.dll` |
-| macOS | `/usr/bin/afplay` with Apple's built-in sound names such as `Glass`, `Basso`, `Funk`, `Pop` and `Ping` |
-| Linux | `/usr/bin/canberra-gtk-play --id=<event>`, then the freedesktop.org stereo theme files through `/usr/bin/paplay` or `/usr/bin/pw-play` |
+| Windows | PlaySoundW from winmm.dll with a system sound alias, falling back to MessageBeep from user32.dll |
+| macOS | /usr/bin/afplay with Apple's built-in sound names such as Glass, Basso, Funk, Pop and Ping |
+| Linux | /usr/bin/canberra-gtk-play --id=\<event\>, then the freedesktop.org stereo theme files through /usr/bin/paplay or /usr/bin/pw-play |
 
-- Only `SystemSound.Play(SystemSoundKind kind)` is public, and it chooses the operating system at run time.
-- `Play` returns `void` and has nothing to await, dispose or cancel; macOS and Linux work continues on a background task after the call returns, and the Linux fallback chain is walked until an event plays or a terminal kind is reached.
-- `Play` throws `ArgumentOutOfRangeException` for an undefined enum value. Otherwise failures are swallowed: absent binaries, process start errors and non-zero exit codes all end in silence.
-- Five kinds are terminal and fall back to themselves (`Error`, `Warning`, `Information`, `Question`, `Bell`); the rest point at one of them, for example `Complete` to `Information`.
-- Several kinds intentionally share a sound; `BatteryLow` and `BatteryCritical` share the Linux event `battery-low` while differing on Windows and macOS.
+- Only SystemSound.Play(SystemSoundKind kind) is public, and it chooses the operating system at run time.
+- Play returns void and has nothing to await, dispose or cancel; macOS and Linux work continues on a background task after the call returns, and the Linux fallback chain is walked until an event plays or a terminal kind is reached.
+- Play throws ArgumentOutOfRangeException for an undefined enum value. Otherwise failures are swallowed: absent binaries, process start errors and non-zero exit codes all end in silence.
+- Five kinds are terminal and fall back to themselves (Error, Warning, Information, Question, Bell); the rest point at one of them, for example Complete to Information.
+- Several kinds intentionally share a sound; BatteryLow and BatteryCritical share the Linux event battery-low while differing on Windows and macOS.
 - The class holds no state between calls, so the caller needs no locking.
 
 ## Testing & Quality
 
-Commands as `.github/workflows/package.yml` ("Sounds package") runs them, in job order:
+Commands as .github/workflows/package.yml ("Sounds package") runs them, in job order:
 
 ```sh
 dotnet restore SkyCD.UI.Sounds.slnx --locked-mode
@@ -102,17 +102,17 @@ dotnet restore SkyCD.UI.Sounds.slnx --locked-mode
 dotnet test SkyCD.UI.Sounds.slnx -c Release --no-restore
 ```
 
-The `package` job runs on `ubuntu-latest`, the `test` job on the `ubuntu-latest`, `windows-latest`, and `macos-15` (ARM64) matrix, and `publish` uses NuGet.org Trusted Publishing. The `package` and `test` jobs install the .NET SDK version the workflow pins, and the repository has no `global.json`. `Directory.Build.props` sets `RestorePackagesWithLockFile` and both projects commit a `packages.lock.json`, which is what the `--locked-mode` restore above relies on. `Nullable` and `ImplicitUsings` are enabled in both projects, and no `TreatWarningsAsErrors` is set anywhere. Tests use xUnit v3 `3.2.2` (exact-version bracket) with `Microsoft.NET.Test.Sdk` 18.11.0: one `[Fact]` plus two `[Theory]` members over all 49 enum values, so 99 executed cases on each operating system.
+The package job runs on ubuntu-latest, the test job on the ubuntu-latest, windows-latest, and macos-15 (ARM64) matrix, and publish uses NuGet.org Trusted Publishing. The package and test jobs install the .NET SDK version the workflow pins, and the repository has no global.json. Directory.Build.props sets RestorePackagesWithLockFile and both projects commit a packages.lock.json, which is what the --locked-mode restore above relies on. Nullable and ImplicitUsings are enabled in both projects, and no TreatWarningsAsErrors is set anywhere. Tests use xUnit v3 3.2.2 (exact-version bracket) with Microsoft.NET.Test.Sdk 18.11.0: one \[Fact\] plus two \[Theory\] members over all 49 enum values, so 99 executed cases on each operating system.
 
-What the tests assert without audio hardware: every defined kind maps to a non-empty Windows alias, macOS name, and Linux event, every fallback chain terminates instead of cycling, `Play` accepts every defined kind on the runner's own platform, and an undefined value throws. What they cannot assert: that anyone hears anything. A call that finds no alias, no sound file, and no player still succeeds, and CI runners have no audio session, so the Play cases pass by staying silent. Real verification needs a desktop session with sound on, on each platform.
+What the tests assert without audio hardware: every defined kind maps to a non-empty Windows alias, macOS name, and Linux event, every fallback chain terminates instead of cycling, Play accepts every defined kind on the runner's own platform, and an undefined value throws. What they cannot assert: that anyone hears anything. A call that finds no alias, no sound file, and no player still succeeds, and CI runners have no audio session, so the Play cases pass by staying silent. Real verification needs a desktop session with sound on, on each platform.
 
-The workflow has no SBOM or dependency-audit gate; the MIT terms are declared by `PackageLicenseExpression` and the packaged `LICENSE`, and the only extra gates are the tag-equality check and the `if-no-files-found: error` on the uploaded artifact.
+The workflow has no SBOM or dependency-audit gate; the MIT terms are declared by PackageLicenseExpression and the packaged LICENSE, and the only extra gates are the tag-equality check and the if-no-files-found: error on the uploaded artifact.
 
 ## Contributing
 
 - Report a bug at https://github.com/SkyCD/SkyCD.UI.Sounds/issues/new with the package version, the operating system and desktop session, and a minimal repro. For app-level symptoms, open the issue in the host repository https://github.com/SkyCD/SkyCD/issues.
-- If no issue covers your fix, open one before writing code. Branch from `main` as `<issue>-<short-slug>` and keep one issue per branch.
-- Commit messages begin with the issue number, for example `[2] Name platform sound mapping arguments`.
-- PRs target `main`, start with `Fixes #<issue-number>: <issue title>`, and list the commands from `## Testing & Quality` that you ran.
-- Run `dotnet format SkyCD.UI.Sounds.slnx --verify-no-changes` before committing, and keep both `packages.lock.json` files up to date, because CI restores with `--locked-mode`.
-- `src/` is original work, and the package bundles no third-party code, artwork or native library.
+- If no issue covers your fix, open one before writing code. Branch from main as \<issue\>-\<short-slug\> and keep one issue per branch.
+- Commit messages begin with the issue number, for example \[2\] Name platform sound mapping arguments.
+- PRs target main, start with Fixes #\<issue-number\>: \<issue title\>, and list the commands from ## Testing \& Quality that you ran.
+- Run dotnet format SkyCD.UI.Sounds.slnx --verify-no-changes before committing, and keep both packages.lock.json files up to date, because CI restores with --locked-mode.
+- src/ is original work, and the package bundles no third-party code, artwork or native library.
